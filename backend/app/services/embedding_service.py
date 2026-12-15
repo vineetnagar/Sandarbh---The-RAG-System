@@ -15,7 +15,7 @@ def embed_chunks(chunks):
 
 def embed_question_chunks(question):
         embedding = ollama.embed(
-           model="nomic-embed_text",
+           model="nomic-embed-text",
            input=question
         )
         vector = embedding["embeddings"][0]

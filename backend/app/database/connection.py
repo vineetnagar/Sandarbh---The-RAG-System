@@ -2,19 +2,16 @@ import os
 from dotenv import load_dotenv
 import psycopg
 
-def get_connection_db():
-    load_dotenv()
+load_dotenv(r"D:\Sandarbh-RAG\.env", override=True)
 
-    Postgres_db = os.getenv("POSTGRES_DB")
-    Postgres_user = os.getenv("POSTGRES_USER")
-    Postgres_password = os.getenv("POSTGRES_PASSWORD")
+def get_connection_db():
 
     conn = psycopg.connect(
-        host="localhost",
-        port=5432,
-        dbname=Postgres_db,
-        user=Postgres_user,
-        password=Postgres_password
+        host=os.getenv("POSTGRES_HOST"),
+        port=os.getenv("POSTGRES_PORT"),
+        dbname=os.getenv("POSTGRES_DB"),
+        user=os.getenv("POSTGRES_USER"),
+        password=os.getenv("POSTGRES_PASSWORD")
     )
 
     return conn

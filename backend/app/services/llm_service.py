@@ -1,7 +1,7 @@
 import ollama 
 from app.services.retrieval_service import search_similar_chunks
 
-def generate_llm_annswer(question, document_id):
+def generate_llm_answer(question, document_id):
     pdf_answer = search_similar_chunks(question, document_id)
 
     context=""
