@@ -27,13 +27,14 @@ def create_chunks_table():
 
     try:
         conn.execute("""
-            CREATE TABLE IF NOT EXISTS chunks (
+              CREATE TABLE IF NOT EXISTS chunks (
                 id SERIAL PRIMARY KEY,
-                document_id INTEGER,
-               chunk_index INTEGER
-               page_number INTEGER
-               content VARCHAR(500)
-               embedding INTEGER
+                document_id INTEGER REFERENCES documents(id)
+                    ON DELETE CASCADE,
+                chunk_index INTEGER,
+                page_number INTEGER,
+                content TEXT,
+                embedding VECTOR(768),
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             );
         """)
@@ -43,3 +44,7 @@ def create_chunks_table():
 
     finally:
         conn.close()
+
+if __name__ == "__main__":
+    create_documents_table()
+    create_chunks_table()
