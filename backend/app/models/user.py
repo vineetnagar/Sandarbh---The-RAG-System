@@ -1,5 +1,5 @@
-class user_table:
-    def __init__(self, id,name, email, password_hash, created_at, updated_at):
+class UserTable:
+    def __init__(self, id, name, email, password_hash, created_at, updated_at):
         self.id = id
         self.name = name
         self.email = email

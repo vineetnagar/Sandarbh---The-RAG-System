@@ -1,4 +1,4 @@
-class chunk_table:
+class ChunksTable:
     def __init__(self, id, document_id, chunk_index, page_number, content, embedding, created_at):
         self.id = id
         self.document_id = document_id
