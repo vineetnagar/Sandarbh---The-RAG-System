@@ -1,8 +1,15 @@
-class WorkspaceTable:
-    def __init__(self, id, user_id, name, description, created_at, updated_at):
-        self.id = id
-        self.user_id = user_id
-        self.name = name
-        self.description = description
-        self.created_at = created_at
-        self.updated_at = updated_at
+from datetime import datetime
+
+from sqlalchemy import DateTime, ForeignKey, Integer, String, Text, func
+from sqlalchemy.orm import Mapped, mapped_column
+
+from app.core.database import Base
+
+
+class Workspace(Base):
+    __tablename__ = "workspaces"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(200))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

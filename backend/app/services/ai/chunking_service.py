@@ -1,5 +1,4 @@
-from app.services.pdf_service import extract_pdf_text
-
+from app.services.ai.pdf_service import extract_pdf_text
 def create_chunks(text, chunk_size, overlap):
     chunks = []
     start = 0

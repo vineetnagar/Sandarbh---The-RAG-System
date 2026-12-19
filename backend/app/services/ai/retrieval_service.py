@@ -1,31 +1,30 @@
-from app.database.connection import get_connection_db
-from app.services.embedding_service import embed_question_chunks
-import psycopg
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-def search_similar_chunks(question, document_id):
+from app.models.chunks import Chunk
+from app.models.document import Document
+from app.services.ai.embedding_service import embed_question_chunks
+
+
+def search_similar_chunks(db: Session, workspace_id: int, question: str, limit: int = 5):
+    """Find the chunks most similar to the question, only inside one workspace."""
     question_vector = embed_question_chunks(question)
+    distance = Chunk.embedding.cosine_distance(question_vector)
 
-    conn = get_connection_db()
+    rows = db.execute(
+        select(Chunk.text, Chunk.page, Document.filename, distance.label("distance"))
+        .join(Document, Document.id == Chunk.document_id)
+        .where(Chunk.workspace_id == workspace_id)
+        .order_by(distance)
+        .limit(limit)
+    ).all()
 
-    try:
-         with conn.cursor() as cursor:
-
-            cursor.execute("""
-                SELECT
-                    content,
-                    page_number,
-                    embedding <=> %s::vector AS distance
-                FROM chunks
-                WHERE document_id = %s
-                ORDER BY embedding <=> %s::vector
-                LIMIT 5;
-            """, (str(question_vector), document_id, str(question_vector)))
-
-            results = cursor.fetchall()
-
-            return results
-
-    finally:
-        conn.close()
-
-
+    return [
+        {
+            "text": row.text,
+            "page": row.page,
+            "filename": row.filename,
+            "distance": row.distance,
+        }
+        for row in rows
+    ]
