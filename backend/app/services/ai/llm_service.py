@@ -13,7 +13,6 @@ SYSTEM_PROMPT = (
 
 
 def generate_answer(question: str, chunks: list[dict], history: list[dict] | None = None) -> str:
-    """chunks: list of {"text", "page", "filename"}. history: earlier {"role", "content"} messages."""
     if not chunks:
         return NOT_FOUND_MESSAGE
 

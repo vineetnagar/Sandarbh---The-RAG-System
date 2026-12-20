@@ -14,9 +14,9 @@ class Message(Base):
     conversation_id: Mapped[int] = mapped_column(
         ForeignKey("conversations.id", ondelete="CASCADE"), index=True
     )
-    role: Mapped[str] = mapped_column(String(20))  # "user" or "assistant"
+    role: Mapped[str] = mapped_column(String(20))  
     content: Mapped[str] = mapped_column(Text)
-    sources = mapped_column(JSONB, nullable=True)  # file and page of each source used
+    sources = mapped_column(JSONB, nullable=True)  
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )

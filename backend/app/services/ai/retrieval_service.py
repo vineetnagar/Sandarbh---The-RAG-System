@@ -7,7 +7,6 @@ from app.services.ai.embedding_service import embed_question_chunks
 
 
 def search_similar_chunks(db: Session, workspace_id: int, question: str, limit: int = 5):
-    """Find the chunks most similar to the question, only inside one workspace."""
     question_vector = embed_question_chunks(question)
     distance = Chunk.embedding.cosine_distance(question_vector)
 
