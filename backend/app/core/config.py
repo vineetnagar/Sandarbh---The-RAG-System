@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     max_upload_mb: int = 20
     frontend_url: str = "http://localhost:3000"
 
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 60
+
     model_config = SettingsConfigDict(env_file=ENV_FILE, extra="ignore")
 
     @property
