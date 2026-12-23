@@ -1,6 +1,6 @@
 
 import unittest
-from app.services.chunking_service import chunk_extracted_pages
+from app.services.ai.chunking_service import chunk_extracted_pages
 
 
 class TestChunkingExtraction(unittest.TestCase):

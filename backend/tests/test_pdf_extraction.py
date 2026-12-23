@@ -1,6 +1,6 @@
 
 import unittest
-from app.services.pdf_service import extract_pdf_text
+from app.services.ai.pdf_service import extract_pdf_text
 
 
 class TestPDFExtraction(unittest.TestCase):
