@@ -13,8 +13,10 @@ class LoginRequest(BaseModel):
 class UserResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
+    id: int
     name: str
-    created_at: datetime()
+    email: EmailStr
+    created_at: datetime
 
 class TokenResponse(BaseModel):
     access_token: str
