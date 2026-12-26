@@ -1,9 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from sqlalchemy.orm import Session
-
+from app.api.deps import get_owned_workspace
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.schemas.workspace import Workspace_create, Workspace_response, Workspace_update
+from app.schemas.document import DocumentResponse
+from app.services.document_service import list_documents_service
 from app.services.workspace_service import (
     create_workspace,
     delete_workspace,
@@ -45,6 +47,20 @@ def get_workspace_route(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND)
     return workspace
 
+
+@router.get("/{workspace_id}/documents")
+def list_documents_route(
+    workspace=Depends(get_owned_workspace),
+    db: Session = Depends(get_db),
+):
+    return list_documents_service(db, workspace.id)
+
+
+@router.get("/{workspace_id}/check", response_model=Workspace_response)
+def check_owned(workspace=Depends(get_owned_workspace)):
+    return workspace
+
+@router.get("/{workspace_id}/documents", response_model=list[DocumentResponse])
 
 @router.patch("/{workspace_id}", response_model=Workspace_response)
 def rename_workspace_route(
