@@ -77,7 +77,8 @@ def world(monkeypatch):
 def test_a_can_list_own_documents(world):
     r = client.get(f"/workspaces/{world['ws_a']}/documents", headers=world["a"]["headers"])
     assert r.status_code == 200
-    assert [d["filename"] for d in r.json()] == ["alice-secret.pdf"]
+    assert [d["filename"] for d in r.json()["items"]] == ["alice-secret.pdf"]
+    assert r.json()["total"] == 1
 
 
 def test_b_cannot_list_a_documents(world):
@@ -88,7 +89,8 @@ def test_b_cannot_list_a_documents(world):
 def test_b_own_workspace_shows_no_a_documents(world):
     r = client.get(f"/workspaces/{world['ws_b']}/documents", headers=world["b"]["headers"])
     assert r.status_code == 200
-    assert r.json() == []
+    assert r.json()["items"] == []
+    assert r.json()["total"] == 0
 
 
 def test_b_cannot_fetch_a_document_by_id(world):

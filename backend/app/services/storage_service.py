@@ -3,8 +3,7 @@ import uuid
 from pathlib import Path
 from typing import BinaryIO
 
-from app.core.config import Settings
-
+from app.core.config import settings
 CHUNK_SIZE=1024 * 1024
 
 
@@ -14,12 +13,12 @@ class FileTooLargeError(Exception):
 
 
 def ensure_storage_root() -> None:
-    Settings.storage_root.mkdir(parents=True, exist_ok=True)
+    settings.storage_root.mkdir(parents=True, exist_ok=True)
 
 
 
 def resolve_path(relative_path: str) ->Path:
-    root=Settings.storage_root
+    root=settings.storage_root
     full=(root / relative_path).resolve()
     if root != full  and root not in full.parents:
         raise ValueError("Path is outside the storage folder")

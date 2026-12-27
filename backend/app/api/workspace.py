@@ -1,15 +1,20 @@
-from fastapi import APIRouter, Depends, HTTPException, Response, status, File, UploadFile
+from fastapi import APIRouter, Depends, HTTPException, Response, status, File, UploadFile,Query
 from sqlalchemy.orm import Session
 from app.api.deps import get_owned_workspace
 from app.api.deps import get_current_user
 from app.core.database import get_db
+from app.models.document import DocumentStatus
 from app.schemas.workspace import Workspace_create, Workspace_response, Workspace_update
-from app.schemas.document import DocumentResponse
+from app.schemas.document import DocumentResponse, DocumentListResponse
 from app.services.document_service import (
     list_documents_service,
     UploadError,
     list_documents_service,
-    save_upload)
+    save_upload,
+    InvalidStatusTransition,
+    get_document_in_workspace,
+    retry_document,
+    set_status,)
 from app.services.workspace_service import (
     create_workspace,
     delete_workspace,
@@ -17,6 +22,7 @@ from app.services.workspace_service import (
     list_workspaces,
     rename_workspace,
 )
+from app.services.document_service import get_document_in_workspace
 
 router = APIRouter(prefix="/workspaces", tags=["workspaces"])
 
@@ -31,7 +37,6 @@ def create_workspace_route(
 ):
     return create_workspace(db, current_user.id, body.name)
 
-
 @router.post(
     "/{workspace_id}/documents",
     response_model=DocumentResponse,
@@ -43,11 +48,61 @@ def upload_document_route(
     db: Session = Depends(get_db),
 ):
     try:
-        return save_upload(db, workspace.id, file)
+        document = save_upload(db, workspace.id, file)
     except UploadError as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
-        
 
+    try:
+        enqueue_ingestion(document.id)
+    except Exception:
+        set_status(db, document, DocumentStatus.FAILED, "Processing queue is unavailable")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Processing queue is unavailable, please try again later",
+        )
+
+    return document
+
+@router.post(
+    "/{workspace_id}/documents/{document_id}/retry",
+    response_model=DocumentResponse,
+)
+def retry_document_route(
+    document_id: int,
+    workspace=Depends(get_owned_workspace),
+    db: Session = Depends(get_db),
+):
+    document = get_document_in_workspace(db, document_id, workspace.id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    try:
+        retry_document(db, document)
+    except InvalidStatusTransition:
+        raise HTTPException(status_code=409, detail="Only failed documents can be retried")
+
+    try:
+        enqueue_ingestion(document.id)
+    except Exception:
+        set_status(db, document, DocumentStatus.FAILED, "Processing queue is unavailable")
+        raise HTTPException(status_code=503, detail="Processing queue is unavailable")
+    return document
+
+
+    
+@router.get("/{workspace_id}/documents/{document_id}", response_model=DocumentResponse)
+def get_document_route(
+    document_id: int,
+    workspace=Depends(get_owned_workspace),
+    db: Session = Depends(get_db),
+):
+    document = get_document_in_workspace(db, document_id, workspace.id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+    return document
+
+
+    
 @router.get("", response_model=list[Workspace_response])
 def list_workspaces_route(
     current_user=Depends(get_current_user),
@@ -71,14 +126,20 @@ def get_workspace_route(
 
 
 
-
-@router.get("/{workspace_id}/documents")
+@router.get("/{workspace_id}/documents", response_model=DocumentListResponse)
 def list_documents_route(
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    status_filter: DocumentStatus | None = Query(None, alias="status"),
     workspace=Depends(get_owned_workspace),
     db: Session = Depends(get_db),
 ):
-    return list_documents_service(db, workspace.id)
-
+    items, total = list_documents_service(
+        db, workspace.id, limit=limit, offset=offset, status=status_filter
+    )
+    return DocumentListResponse(
+        items=items, total=total, limit=limit, offset=offset
+    )
 
 
 

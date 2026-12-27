@@ -1,12 +1,24 @@
 from fastapi import UploadFile
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
+from datetime import datetime, timezone
+from app.models.document import Document, DocumentStatus
 from app.core.config import settings
 from app.models.document import Document
 from app.services import storage_service
 
 MAX_BYTES = settings.max_upload_mb * 1024 * 1024
+
+
+S = DocumentStatus
+
+ALLOWED_TRANSITIONS = {
+    S.QUEUED.value: {S.PROCESSING.value, S.FAILED.value},  
+    S.PROCESSING.value: {S.READY.value, S.FAILED.value},
+    S.FAILED.value: {S.QUEUED.value},                      
+    S.READY.value: set(),
+}
+
 
 
 class UploadError(Exception):
@@ -15,6 +27,9 @@ class UploadError(Exception):
         self.message = message
         super().__init__(message)
 
+
+class InvalidStatusTransition(Exception):
+    pass
 
 def save_upload(db: Session, workspace_id: int, upload_file: UploadFile) -> Document:
     original_name = upload_file.filename or ""
@@ -44,7 +59,7 @@ def save_upload(db: Session, workspace_id: int, upload_file: UploadFile) -> Docu
             workspace_id=workspace_id,
             filename=original_name,
             file_path=relative_path, 
-            status="queued",
+            status=DocumentStatus.QUEUED.value,
         )
         db.add(document)
         db.commit()
@@ -56,18 +71,77 @@ def save_upload(db: Session, workspace_id: int, upload_file: UploadFile) -> Docu
         raise
 
 
-def list_documents_service(db: Session, workspace_id: int):
-    query = (
-        select(Document)
-        .where(Document.workspace_id == workspace_id)
-        .order_by(Document.created_at.desc())
+    
+
+def list_documents_service(
+    db: Session,
+    workspace_id: int,
+    limit: int = 20,
+    offset: int = 0,
+    status: DocumentStatus | None = None,
+):
+    conditions = [Document.workspace_id == workspace_id]
+    if status is not None:
+        conditions.append(Document.status == status.value)
+
+    total = db.execute(
+        select(func.count()).select_from(Document).where(*conditions)
+    ).scalar_one()
+
+    items = (
+        db.execute(
+            select(Document)
+            .where(*conditions)
+            .order_by(Document.created_at.desc(), Document.id.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        .scalars()
+        .all()
     )
-    return db.execute(query).scalars().all()
+    return items, total
 
 
-def get_document_in_workspace(db: Session, document_id: int, workspace_id: int):
-    query = select(Document).where(
-        Document.id == document_id,
-        Document.workspace_id == workspace_id,
-    )
-    return db.execute(query).scalar_one_or_none()
+
+
+def set_status(
+    db: Session,
+    document: Document,
+    new_status: DocumentStatus,
+    error: str | None = None,
+) -> Document:
+    """The only place that changes a document's status."""
+    if new_status.value not in ALLOWED_TRANSITIONS.get(document.status, set()):
+        raise InvalidStatusTransition(f"{document.status} -> {new_status.value}")
+
+    document.status = new_status.value
+    if new_status == S.FAILED:
+        document.error_message = (error or "Processing failed")[:500]
+    else:
+        document.error_message = None
+    if new_status == S.PROCESSING:
+        document.processing_started_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(document)
+    return document
+
+
+def retry_document(db: Session, document: Document) -> Document:
+    return set_status(db, document, S.QUEUED)
+
+
+def fail_stuck_documents(db: Session, minutes: int = 15) -> int:
+    """Mark documents stuck on 'processing' (worker crashed) as failed."""
+    from datetime import timedelta
+
+    cutoff = datetime.now(timezone.utc) - timedelta(minutes=minutes)
+    stuck = db.execute(
+        select(Document).where(
+            Document.status == S.PROCESSING.value,
+            Document.processing_started_at < cutoff,
+        )
+    ).scalars().all()
+    for doc in stuck:
+        set_status(db, doc, S.FAILED, "Processing took too long")
+    return len(stuck)

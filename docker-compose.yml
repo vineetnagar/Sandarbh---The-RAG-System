@@ -34,6 +34,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started
     environment:
       POSTGRES_USER: ${POSTGRES_USER}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
@@ -44,13 +46,37 @@ services:
       LLM_PROVIDER: ollama
       LLM_MODEL: llama3.2
       OLLAMA_HOST: http://host.docker.internal:11434
+      REDIS_URL: redis://redis:6379/0
     ports:
       - "8000:8000"
     volumes:
       - uploads_data:/app/storage/uploads
 
+  worker:
+    build: ./backend
+    container_name: sandarbh-worker
+    restart: unless-stopped
+    command: python -m app.worker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      SECRET_KEY: ${SECRET_KEY}
+      LLM_PROVIDER: ollama
+      LLM_MODEL: llama3.2
+      OLLAMA_HOST: http://host.docker.internal:11434
+      REDIS_URL: redis://redis:6379/0
+    volumes:
+      - uploads_data:/app/storage/uploads
+
 volumes:
-  - uploads_data:/app/storage/uploads  
   postgres_data:
   redis_data:
   uploads_data:

@@ -11,6 +11,14 @@ config = context.config
 from app.core.config import settings
 from app.core.database import Base
 import app.models  
+"""document status columns and constraint"""
+from alembic import op
+import sqlalchemy as sa
+
+revision = "a1b2c3d4e5f6"
+down_revision = "PUT_HEAD_HERE"
+branch_labels = None
+depends_on = None
 
 
 config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
@@ -69,6 +77,31 @@ def run_migrations_online() -> None:
         with context.begin_transaction():
             context.run_migrations()
 
+
+
+
+def upgrade() -> None:
+    op.add_column("documents", sa.Column("error_message", sa.Text(), nullable=True))
+    op.add_column(
+        "documents",
+        sa.Column("processing_started_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    # fix any old rows so the constraint can be created
+    op.execute(
+        "UPDATE documents SET status = 'failed', error_message = 'Invalid status' "
+        "WHERE status NOT IN ('queued', 'processing', 'ready', 'failed')"
+    )
+    op.create_check_constraint(
+        "ck_documents_status",
+        "documents",
+        "status IN ('queued', 'processing', 'ready', 'failed')",
+    )
+
+
+def downgrade() -> None:
+    op.drop_constraint("ck_documents_status", "documents", type_="check")
+    op.drop_column("documents", "processing_started_at")
+    op.drop_column("documents", "error_message")
 
 if context.is_offline_mode():
     run_migrations_offline()

@@ -1,8 +1,7 @@
 from sqlalchemy import select
 from sqlalchemy.orm import Session
-
 from app.models.chunks import Chunk
-from app.models.document import Document
+from app.models.document import Document, DocumentStatus
 from app.services.ai.embedding_service import embed_question_chunks
 
 
@@ -13,7 +12,10 @@ def search_similar_chunks(db: Session, workspace_id: int, question: str, limit: 
     rows = db.execute(
         select(Chunk.text, Chunk.page, Document.filename, distance.label("distance"))
         .join(Document, Document.id == Chunk.document_id)
-        .where(Chunk.workspace_id == workspace_id)
+        .where(
+            Chunk.workspace_id == workspace_id,
+            Document.status == DocumentStatus.READY.value,
+        )        
         .order_by(distance)
         .limit(limit)
     ).all()
