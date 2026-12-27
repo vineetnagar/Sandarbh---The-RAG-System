@@ -86,6 +86,31 @@ def test_b_cannot_list_a_documents(world):
     assert r.status_code == 404
 
 
+def test_b_cannot_delete_a_document(world):
+    r = client.delete(
+        f"/workspaces/{world['ws_a']}/documents/{world['doc_id']}",
+        headers=world["b"]["headers"],
+    )
+    assert r.status_code == 404
+
+    r = client.get(f"/workspaces/{world['ws_a']}/documents", headers=world["a"]["headers"])
+    assert r.json()["total"] == 1
+
+
+def test_a_delete_removes_document_and_chunks(world):
+    r = client.delete(
+        f"/workspaces/{world['ws_a']}/documents/{world['doc_id']}",
+        headers=world["a"]["headers"],
+    )
+    assert r.status_code == 204
+
+    db = world["db"]
+    db.expire_all()
+    assert get_document_in_workspace(db, world["doc_id"], world["ws_a"]) is None
+    assert db.query(Chunk).filter(Chunk.document_id == world["doc_id"]).count() == 0
+
+
+
 def test_b_own_workspace_shows_no_a_documents(world):
     r = client.get(f"/workspaces/{world['ws_b']}/documents", headers=world["b"]["headers"])
     assert r.status_code == 200

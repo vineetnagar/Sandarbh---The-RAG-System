@@ -1,24 +1,24 @@
+from datetime import datetime, timedelta, timezone
+
 from fastapi import UploadFile
-from sqlalchemy import select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
-from datetime import datetime, timezone
-from app.models.document import Document, DocumentStatus
+
 from app.core.config import settings
-from app.models.document import Document
+from app.models.chunks import Chunk
+from app.models.document import Document, DocumentStatus
 from app.services import storage_service
 
 MAX_BYTES = settings.max_upload_mb * 1024 * 1024
 
-
 S = DocumentStatus
 
 ALLOWED_TRANSITIONS = {
-    S.QUEUED.value: {S.PROCESSING.value, S.FAILED.value},  
+    S.QUEUED.value: {S.PROCESSING.value, S.FAILED.value},
     S.PROCESSING.value: {S.READY.value, S.FAILED.value},
-    S.FAILED.value: {S.QUEUED.value},                      
+    S.FAILED.value: {S.QUEUED.value},
     S.READY.value: set(),
 }
-
 
 
 class UploadError(Exception):
@@ -30,6 +30,11 @@ class UploadError(Exception):
 
 class InvalidStatusTransition(Exception):
     pass
+
+
+class DocumentBusyError(Exception):
+    pass
+
 
 def save_upload(db: Session, workspace_id: int, upload_file: UploadFile) -> Document:
     original_name = upload_file.filename or ""
@@ -58,7 +63,7 @@ def save_upload(db: Session, workspace_id: int, upload_file: UploadFile) -> Docu
         document = Document(
             workspace_id=workspace_id,
             filename=original_name,
-            file_path=relative_path, 
+            file_path=relative_path,
             status=DocumentStatus.QUEUED.value,
         )
         db.add(document)
@@ -70,8 +75,6 @@ def save_upload(db: Session, workspace_id: int, upload_file: UploadFile) -> Docu
         storage_service.delete_file(relative_path)
         raise
 
-
-    
 
 def list_documents_service(
     db: Session,
@@ -102,6 +105,12 @@ def list_documents_service(
     return items, total
 
 
+def get_document_in_workspace(db: Session, document_id: int, workspace_id: int):
+    query = select(Document).where(
+        Document.id == document_id,
+        Document.workspace_id == workspace_id,
+    )
+    return db.execute(query).scalar_one_or_none()
 
 
 def set_status(
@@ -132,9 +141,6 @@ def retry_document(db: Session, document: Document) -> Document:
 
 
 def fail_stuck_documents(db: Session, minutes: int = 15) -> int:
-    """Mark documents stuck on 'processing' (worker crashed) as failed."""
-    from datetime import timedelta
-
     cutoff = datetime.now(timezone.utc) - timedelta(minutes=minutes)
     stuck = db.execute(
         select(Document).where(
@@ -145,3 +151,16 @@ def fail_stuck_documents(db: Session, minutes: int = 15) -> int:
     for doc in stuck:
         set_status(db, doc, S.FAILED, "Processing took too long")
     return len(stuck)
+
+
+def delete_document(db: Session, document: Document) -> None:
+    if document.status == DocumentStatus.PROCESSING.value:
+        raise DocumentBusyError()
+
+    file_path = document.file_path
+
+    db.execute(delete(Chunk).where(Chunk.document_id == document.id))
+    db.delete(document)
+    db.commit()
+
+    storage_service.delete_file(file_path)

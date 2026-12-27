@@ -8,13 +8,15 @@ from app.schemas.workspace import Workspace_create, Workspace_response, Workspac
 from app.schemas.document import DocumentResponse, DocumentListResponse
 from app.services.document_service import (
     list_documents_service,
-    UploadError,
-    list_documents_service,
+    delete_document,
     save_upload,
     InvalidStatusTransition,
     get_document_in_workspace,
     retry_document,
-    set_status,)
+    set_status,
+    DocumentBusyError,
+    UploadError,
+    )
 from app.services.workspace_service import (
     create_workspace,
     delete_workspace,
@@ -176,4 +178,27 @@ def delete_workspace_route(
 ):
     if not delete_workspace(db, workspace_id, current_user.id):
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=NOT_FOUND)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete(
+    "/{workspace_id}/documents/{document_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def delete_document_route(
+    document_id: int,
+    workspace=Depends(get_owned_workspace),
+    db: Session = Depends(get_db),
+):
+    document = get_document_in_workspace(db, document_id, workspace.id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found")
+
+    try:
+        delete_document(db, document)
+    except DocumentBusyError:
+        raise HTTPException(
+            status_code=409,
+            detail="Document is being processed, try again in a moment",
+        )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
