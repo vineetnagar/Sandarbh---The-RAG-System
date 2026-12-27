@@ -50,6 +50,7 @@ services:
       - uploads_data:/app/storage/uploads
 
 volumes:
+  - uploads_data:/app/storage/uploads  
   postgres_data:
   redis_data:
   uploads_data:

@@ -38,5 +38,12 @@ class Settings(BaseSettings):
             f"@{self.postgres_host}:{self.postgres_port}/{self.postgres_db}"
         )
 
+    @property
+    def storage_root(self) -> Path:
+        base = Path(self.upload_dir)
+        if not base.is_absolute():
+            base=Path(__file__).resolve().parents[2] / base
+        return base.resolve()
+
 
 settings = Settings()
