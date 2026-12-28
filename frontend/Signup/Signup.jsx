@@ -53,7 +53,7 @@ function Signup() {
               <svg class="bi me-1" width="16" height="16" aria-hidden="true">
                 <use xlink:href="#google"></use>
               </svg>
-              Sign up with Google
+              Continue with Google
             </button>
           </div>
         </div>
