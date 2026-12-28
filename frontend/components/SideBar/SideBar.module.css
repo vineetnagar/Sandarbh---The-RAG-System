@@ -1,0 +1,92 @@
+.SideBar_container_sidebar {
+  height: 100vh;
+  width: 16rem;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--bg-secondary);
+  padding-left: 0.5vw;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+}
+
+.SideBar_container_sidebar_heading {
+  display: flex;
+  align-items: center;
+}
+.SideBar_container_sidebar_heading h3 {
+  font-size: 1rem;
+  border: 1px solid var(---border);
+  border-radius: 5px;
+  height: 1.2rem;
+  width: 1.2rem;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  box-sizing: border-box;
+  background-color: var(--accent);
+  color: var(--text);
+  font-weight: 800;
+}
+.SideBar_container_sidebar_heading h2 {
+  font-size: 1.7rem;
+  padding: 1rem;
+  box-sizing: border-box;
+}
+
+.SideBar_container_sidebar_closeIcon {
+  margin-left: auto;
+  margin-right: 1rem;
+  font-size: 1.3rem;
+}
+
+.SideBar_container_sidebar_closeIcon :hover {
+  color: var(--bg-hover);
+}
+
+.SideBar_container_sidebar_workspacesList h4 {
+  font-size: 1.1rem;
+  color: var(--text);
+  margin-top: 2rem;
+}
+
+.SideBar_container_sidebar_workspacesList_item {
+  height: 2rem;
+  width: 95%;
+  background-color: var(--bg-card);
+  border-radius: 7px;
+  margin-left: 0.2rem;
+}
+.SideBar_container_sidebar_workspacesList_item_box {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 0.5rem;
+  text-align: center;
+}
+.SideBar_container_sidebar_accountDetail {
+  display: flex;
+  gap: 1rem;
+  margin-top: auto;
+  width: 95%;
+  background-color: var(--bg-card);
+  border-radius: 8px;
+  padding: 0.2rem 0.7rem;
+  box-sizing: border-box;
+}
+
+.SideBar_container_sidebar_accountDetail_logoutIcon {
+  margin-left: auto;
+  margin-right: 1rem;
+}
+.SideBar_container_sidebar_accountDetail_dp {
+  font-size: 1rem;
+  border: 1px solid var(---border);
+  border-radius: 5px;
+  height: 1.5rem;
+  width: 1.5rem;
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  background-color: var(--accent);
+  color: var(--text);
+  font-weight: 800;
+}
