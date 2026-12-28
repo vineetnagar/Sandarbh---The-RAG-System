@@ -1,0 +1,31 @@
+.navbar {
+  height: 3.5rem;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background-color: white;
+}
+
+.navbar_container {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5rem;
+}
+
+.navbar_container_brand {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.navbar_container_links {
+  display: flex;
+  align-items: center;
+  gap: 5rem;
+  margin-left: 10rem;
+}
+
+.navbar_container_buttons {
+  margin-left: 10rem;
+}

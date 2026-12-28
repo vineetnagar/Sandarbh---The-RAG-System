@@ -1,0 +1,29 @@
+.signup_container {
+  display: flex;
+  justify-content: space-evenly;
+  margin-top: 2rem;
+}
+
+.signup_container_heading {
+  display: flex;
+  gap: 2rem;
+}
+.signup_container_left {
+  font-size: 0.8rem;
+}
+
+.signup_container_left_heading {
+  text-align: center;
+}
+.signup_container_left_form {
+  width: 30rem;
+  background-color: black;
+  border-radius: 20px;
+  border: 2px solid #16171d;
+  height: 24rem;
+  padding: 2rem;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
