@@ -6,8 +6,8 @@ const Button = ({ btnName, icon, handleClick }) => {
     <div>
       <button
         type="button"
-        className={`btn btn-info button ${Style.button}`}
-        onCLick={() => handleClick()}
+        className={`btn btn-info ${Style.button}`}
+        onClick={handleClick}
       >
         {btnName} &nbsp; &nbsp; {icon}
       </button>

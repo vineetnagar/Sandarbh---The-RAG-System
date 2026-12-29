@@ -1,0 +1,101 @@
+.document_container {
+  display: flex;
+  gap: 5rem;
+}
+
+.document_container_right {
+  margin-left: -150px;
+  width: calc(100% - 250px);
+  height: 100vh;
+  overflow-y: auto;
+  padding: 2rem;
+}
+.document_container_right_heading {
+  padding-top: 1rem;
+}
+.document_container_right_heading small {
+  color: var(--text-secondary);
+}
+.document_container_right_heading h4 {
+  margin-top: 1rem;
+  color: var(--text);
+}
+
+.document_container_right_file_selector_uploadBox {
+  width: 73rem;
+  height: 6rem;
+  border: 2px dashed var(--accent);
+  border-radius: 15px;
+  background: var(--bg-secondary);
+  justify-content: space-between;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  padding-left: 2rem;
+  gap: 0.8rem;
+
+  text-align: center;
+}
+
+.document_container_right_file_selector_uploadBox_left {
+  display: flex;
+  gap: 2rem;
+  align-items: center;
+}
+.document_container_right_file_selector_uploadIcon {
+  font-size: 2.5rem;
+  color: var(--accent);
+}
+
+.document_container_right_file_selector_uploadText {
+  text-align: justify;
+}
+.document_container_right_file_selector_uploadBox h3 {
+  color: var(--text-h);
+  margin: 0;
+}
+
+.document_container_right_file_selector_uploadBox p {
+  color: var(--text-secondary);
+  margin: 0;
+}
+
+.document_container_right_file_selector_uploadBtn {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.document_container_right_file_selector_uploadBox button {
+  padding: 0.7rem 1.5rem;
+  background: var(--success) !important;
+  margin-right: 2rem;
+  cursor: pointer;
+}
+
+.document_container_right_file_selector_fileName {
+  color: var(--success) !important;
+  overflow-wrap: anywhere;
+}
+
+.document_container_right_file_selector_uploadBox small {
+  color: var(--text-muted);
+}
+
+.document_container_right_uploadProgressdata {
+  border: 2px solid var(--border);
+  padding: 0 2rem;
+  margin-top: 2rem;
+  border-radius: 15px;
+  background-color: var(--bg-secondary);
+}
+
+.document_container_right_uploadProgressdata_box {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 2rem;
+  align-items: center;
+  height: 7rem;
+}
+.document_container_right_uploadProgressdata_progressBar {
+  width: 30rem;
+}

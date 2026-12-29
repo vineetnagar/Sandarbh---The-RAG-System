@@ -1,0 +1,70 @@
+.document_container_right_main_documentBox {
+  width: 100%;
+  height: max-content;
+  border: 1px solid var(--border);
+  margin-top: 2rem;
+  border-radius: 15px;
+  padding: 1rem 2rem;
+  background-color: var(--bg-secondary);
+}
+
+.document_container_right_main_documentBox_heading {
+  display: flex;
+  justify-content: space-between;
+}
+
+.document_container_right_main_documentBox_heading_statusSelectors {
+  display: flex;
+  gap: 2rem;
+}
+
+.document_container_right_main_documentBox_documentHeading,
+.document_container_right_main_documentBox_mainDocument {
+  display: grid;
+  grid-template-columns: 3fr 1fr 0.7fr 1fr;
+  align-items: start;
+  gap: 1rem;
+  padding: 0.7rem;
+}
+
+.document_container_right_main_documentBox_documentHeading {
+  border-bottom: 1px solid var(--border);
+  color: var(--text-secondary);
+}
+
+.document_container_right_main_documentBox_mainDocument {
+  border-bottom: 1px solid var(--border);
+}
+
+.document_container_right_main_documentBox_mainDocument_name {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.document_container_right_main_documentBox_mainDocument_name h3 {
+  font-size: 0.95rem;
+  color: var(--text-h);
+  margin: 0;
+}
+
+.document_container_right_main_documentBox_mainDocument_name p {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  margin-top: 0.4rem;
+  margin: 0;
+}
+
+.document_container_right_main_documentBox_mainDocument_status {
+  display: flex;
+  align-items: center;
+}
+
+.document_container_right_main_documentBox_mainDocument_pages {
+  display: flex;
+  align-items: center;
+}
+
+.document_container_right_main_documentBox_mainDocument_delete {
+  color: var(--error);
+  cursor: pointer;
+}
