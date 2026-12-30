@@ -17,6 +17,11 @@ class ConversationResponse(BaseModel):
     created_at: datetime
     updated_at: datetime
 
+class Source(BaseModel):
+    document_id: int | None = None
+    filename: str
+    page: int
+    snippet: str | None = None
 
 class MessageResponse(BaseModel):
     model_config = ConfigDict(from_attributes=True)
@@ -24,9 +29,8 @@ class MessageResponse(BaseModel):
     id: int
     role: Literal["user", "assistant"]
     content: str
-    sources: list[dict] | None = None
+    sources: list[Source] | None = None      
     created_at: datetime
-
 
 class ConversationDetail(ConversationResponse):
     messages: list[MessageResponse]
@@ -37,3 +41,4 @@ class ConversationListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+

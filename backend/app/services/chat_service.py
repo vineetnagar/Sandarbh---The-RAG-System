@@ -63,15 +63,32 @@ def stream_llm(messages: list[dict]) -> Iterator[str]:
             yield token
 
 
+SNIPPET_LENGTH = 200
+
+
+def make_snippet(text: str) -> str:
+    clean = " ".join(text.split())            
+    if len(clean) <= SNIPPET_LENGTH:
+        return clean
+    return clean[:SNIPPET_LENGTH].rstrip() + "..."
+
+
 def unique_sources(chunks: list[dict]) -> list[dict]:
+    """One source per (document, page). Chunks arrive best match first, so keep the first."""
     seen, sources = set(), []
     for c in chunks:
         key = (c["document_id"], c["page"])
-        if key not in seen:
-            seen.add(key)
-            sources.append(
-                {"document_id": c["document_id"], "filename": c["filename"], "page": c["page"]}
-            )
+        if key in seen:
+            continue
+        seen.add(key)
+        sources.append(
+            {
+                "document_id": c["document_id"],
+                "filename": c["filename"],
+                "page": c["page"],
+                "snippet": make_snippet(c["text"]),
+            }
+        )
     return sources
 
 
