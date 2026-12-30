@@ -9,6 +9,15 @@
   padding: 2rem;
 }
 
+.dashboard_container_right_top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.dashboard_container_right_top_heading_uploadBtn button {
+  background-color: var(--success);
+}
 .dashboard_container_right_status {
   display: flex;
   gap: 2rem;
@@ -43,4 +52,9 @@
 
 .dashboard_container_right_main {
   display: flex;
+  gap: 2rem;
+}
+
+.dashboard_container_right_main:nth-child(2) {
+  margin-top: 2rem;
 }

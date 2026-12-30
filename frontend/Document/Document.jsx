@@ -24,6 +24,9 @@ function Document() {
           <div className={Style.document_container_right_heading}>
             <small>Research notes / Document</small>
             <h4>Documents</h4>
+            <div
+              className={Style.document_container_right_heading_uploadBtn}
+            ></div>
           </div>
 
           <div className={Style.document_container_right_file_selector}>
@@ -214,10 +217,6 @@ function Document() {
                 <Button btnName="Cancel" />
               </div>
             </div>
-          </div>
-
-          <div className={Style.document_container_right_documentList}>
-            <DocumentList />
           </div>
         </div>
       </div>

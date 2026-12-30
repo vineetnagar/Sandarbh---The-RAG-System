@@ -1,13 +1,57 @@
-import React from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import api from "../services/api";
 import Style from "./Login.module.css";
 
 function Login() {
+  const [formData, setFormData] = useState({
+    email: "",
+    password: "",
+  });
+
+  const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState("");
+  const navigate = useNavigate();
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setFormData({
+      ...formData,
+      [name]: value,
+    });
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const response = await api.post("/auth/login", formData);
+
+      setMessage("Login successful!");
+      setFormData({
+        email: "",
+        password: "",
+      });
+
+      navigate("/dashboard", { replace: true });
+    } catch (error) {
+      setMessage(error.response?.data?.detail || "Login failed");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className={Style.login}>
       <div className={Style.login_container_heading}>
         <h3>S</h3>
         <h2>Sandarbh</h2>
       </div>
+
       <div className={Style.login_container}>
         <div className={Style.login_container_left}>
           <div className={Style.login_container_left_heading}>
@@ -15,88 +59,45 @@ function Login() {
             <p>Your thinking partner for big ambitions</p>
           </div>
 
-          <div className={Style.login_container_left_form}>
-            <div class="mb-3">
+          <form
+            className={Style.login_container_left_form}
+            onSubmit={handleSubmit}
+          >
+            <div className="mb-3">
               <input
                 type="email"
-                class="form-control"
-                id="exampleFormControlInput1"
+                className="form-control"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
                 placeholder="Alex@example.com"
+                required
               />
             </div>
+
             <input
               type="password"
-              id="inputPassword5"
-              class="form-control"
-              aria-describedby="passwordHelpBlock"
-              placeholder="Password......."
+              className="form-control"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Password"
+              required
             />
-            <button type="button" class="btn btn-primary ">
-              Login
-            </button>
-            <div id="passwordHelpBlock" class="form-text">
-              ---------------------------------OR-----------------------------------
-            </div>{" "}
+
             <button
-              class="w-100 py-2 mb-2 btn btn-outline-secondary rounded-3"
               type="submit"
+              className="btn btn-primary"
+              disabled={loading}
             >
-              {" "}
-              <svg class="bi me-1" width="16" height="16" aria-hidden="true">
-                <use xlink:href="#google"></use>
-              </svg>
-              Continue with Google
+              {loading ? "Logging in..." : "Login"}
             </button>
-          </div>
+
+            {message && <p>{message}</p>}
+          </form>
         </div>
 
-        <div className={Style.login_container_right}>
-          <div class="d-flex flex-column h-100 p-5 pb-3 text-white text-shadow-1">
-            {" "}
-            <h3 class="pt-5 mt-5 mb-4 display-6 lh-1 fw-bold">
-              Short title, long jacket
-            </h3>{" "}
-            <ul class="d-flex list-unstyled mt-auto">
-              {" "}
-              <li class="me-auto">
-                {" "}
-                <img
-                  src="https://github.com/twbs.png"
-                  alt="Bootstrap"
-                  width="32"
-                  height="32"
-                  class="rounded-circle border border-white"
-                />{" "}
-              </li>{" "}
-              <li class="d-flex align-items-center me-3">
-                {" "}
-                <svg
-                  class="bi me-2"
-                  width="1em"
-                  height="1em"
-                  role="img"
-                  aria-label="Location"
-                >
-                  <use xlink:href="#geo-fill"></use>
-                </svg>{" "}
-                <small>Earth</small>{" "}
-              </li>{" "}
-              <li class="d-flex align-items-center">
-                {" "}
-                <svg
-                  class="bi me-2"
-                  width="1em"
-                  height="1em"
-                  role="img"
-                  aria-label="Duration"
-                >
-                  <use xlink:href="#calendar3"></use>
-                </svg>{" "}
-                <small>3d</small>{" "}
-              </li>{" "}
-            </ul>{" "}
-          </div>
-        </div>
+        <div className={Style.login_container_right}></div>
       </div>
     </div>
   );

@@ -4,7 +4,6 @@
 }
 
 .document_container_right {
-  margin-left: -150px;
   width: calc(100% - 250px);
   height: 100vh;
   overflow-y: auto;
@@ -22,7 +21,7 @@
 }
 
 .document_container_right_file_selector_uploadBox {
-  width: 73rem;
+  width: 70rem;
   height: 6rem;
   border: 2px dashed var(--accent);
   border-radius: 15px;

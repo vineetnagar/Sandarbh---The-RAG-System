@@ -68,3 +68,7 @@
   color: var(--error);
   cursor: pointer;
 }
+.emptyDocument {
+  margin-top: 1rem;
+  text-align: center;
+}

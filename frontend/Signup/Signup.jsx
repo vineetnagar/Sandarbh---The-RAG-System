@@ -1,7 +1,47 @@
-import React from "react";
+import { useState } from "react";
 import Style from "./SignUp.module.css";
 import Button from "../components/Button/Button";
+import api from "../services/api";
 function Signup() {
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+  });
+  const [message, setMessage] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleChange = (event) => {
+    const { name, value } = event.target;
+
+    setFormData({
+      ...formData,
+      [name]: value,
+    });
+  };
+
+  const handleSubmit = async (event) => {
+    event.preventDefault();
+
+    setLoading(true);
+    setMessage("");
+
+    try {
+      const response = await api.post("/auth/signup", formData);
+
+      setMessage(`Welcome ${response.data.name}! Account created`);
+
+      setFormData({
+        name: "",
+        email: "",
+        password: "",
+      });
+    } catch (error) {
+      setMessage(error.response?.data?.detail || "Signup failed");
+    } finally {
+      setLoading(false);
+    }
+  };
   return (
     <div className={Style.signup}>
       <div className={Style.signup_container_heading}>
@@ -15,47 +55,50 @@ function Signup() {
             <p>Your thinking partner for big ambitions</p>
           </div>
 
-          <div className={Style.signup_container_left_form}>
-            <div class="mb-3">
+          <form
+            className={Style.signup_container_left_form}
+            onSubmit={handleSubmit}
+          >
+            <div className="mb-3">
               <input
-                type="name"
-                class="form-control"
-                id="exampleFormControlInput1"
+                type="text"
+                className="form-control"
+                name="name"
+                value={formData.name}
+                onChange={handleChange}
                 placeholder="Alex Patrik"
+                required
               />
             </div>
-            <div class="mb-3">
+
+            <div className="mb-3">
               <input
                 type="email"
-                class="form-control"
-                id="exampleFormControlInput1"
+                className="form-control"
+                name="email"
+                value={formData.email}
+                onChange={handleChange}
                 placeholder="Alex@example.com"
+                required
               />
             </div>
+
             <input
               type="password"
-              id="inputPassword5"
-              class="form-control"
-              aria-describedby="passwordHelpBlock"
-              placeholder="Password......."
+              className="form-control"
+              name="password"
+              value={formData.password}
+              onChange={handleChange}
+              placeholder="Password"
+              required
             />
-            <button type="button" class="btn btn-primary ">
-              Sign Up
+
+            <button type="submit" disabled={loading}>
+              {loading ? "Creating account..." : "Sign Up"}
             </button>
-            <div id="passwordHelpBlock" class="form-text">
-              ---------------------------------OR-----------------------------------
-            </div>{" "}
-            <button
-              class="w-100 py-2 mb-2 btn btn-outline-secondary rounded-3"
-              type="submit"
-            >
-              {" "}
-              <svg class="bi me-1" width="16" height="16" aria-hidden="true">
-                <use xlink:href="#google"></use>
-              </svg>
-              Continue with Google
-            </button>
-          </div>
+
+            <p>{message}</p>
+          </form>
         </div>
 
         <div className={Style.signup_container_right}>
