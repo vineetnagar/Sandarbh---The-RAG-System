@@ -26,6 +26,7 @@ class Settings(BaseSettings):
     frontend_url: str = "http://localhost:3000"
     redis_url: str = "redis://localhost:6379/0"
 
+    max_chunk_distance: float = 0.6
 
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 60

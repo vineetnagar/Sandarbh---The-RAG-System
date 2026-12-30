@@ -1,6 +1,8 @@
 import json
 from collections.abc import Iterator
-
+from sqlalchemy import select
+from app.models.chunks import Chunk
+from app.models.document import Document
 import ollama
 from sqlalchemy.orm import Session
 
@@ -22,25 +24,40 @@ SYSTEM_PROMPT = (
 def sse(event: str, data: dict | list) -> str:
     return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
+def embed_question(text: str) -> list[float]:
+    from app.services.ai.embedding_service import embed_question_chunks
 
-def retrieve(db: Session, workspace_id: int, question: str, top_k: int = 5) -> list[dict]:
-    """
-    Return plain dicts: [{"document_id", "filename", "page", "text"}].
-    ADAPT to the search code in your app/ask.py.
-    """
-    from app.services.retrieval_service import embed_text, search_similar_chunks  # adapt names
+    return embed_question_chunks(text)
 
-    vector = embed_text(question)
-    rows = search_similar_chunks(db, workspace_id, vector, limit=top_k)
+
+def search_with_distance(
+    db: Session, workspace_id: int, question: str, top_k: int = 5
+) -> list[dict]:
+    """Nearest chunks of this workspace's READY documents, best first, with distance."""
+    vector = embed_question(question)
+    distance = Chunk.embedding.cosine_distance(vector).label("distance")
+    stmt = (
+        select(Chunk, Document.filename, distance)
+        .join(Document, Document.id == Chunk.document_id)
+        .where(Chunk.workspace_id == workspace_id, Document.status == "ready")
+        .order_by(distance)
+        .limit(top_k)
+    )
     return [
         {
-            "document_id": r.document_id,
-            "filename": r.document.filename,
-            "page": r.page,
-            "text": r.text,
+            "document_id": chunk.document_id,
+            "filename": filename,
+            "page": chunk.page,
+            "text": chunk.text,
+            "distance": float(dist),
         }
-        for r in rows
+        for chunk, filename, dist in db.execute(stmt).all()
     ]
+
+
+def retrieve(db: Session, workspace_id: int, question: str, top_k: int = 5) -> list[dict]:
+    rows = search_with_distance(db, workspace_id, question, top_k)
+    return [r for r in rows if r["distance"] <= settings.max_chunk_distance]
 
 
 def build_messages(history: list[dict], chunks: list[dict], question: str) -> list[dict]:
