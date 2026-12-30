@@ -1,0 +1,115 @@
+import json
+from collections.abc import Iterator
+
+import ollama
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.database import SessionLocal
+from app.models.conversation import Conversation
+from app.services import conversation_service as conv_svc
+
+NOT_FOUND_ANSWER = "I couldn't find this information in your documents."
+
+SYSTEM_PROMPT = (
+    "You answer questions using only the context provided. "
+    "If the answer is not in the context, reply exactly: "
+    f'"{NOT_FOUND_ANSWER}" '
+    "Be concise. Do not mention the word 'context'."
+)
+
+
+def sse(event: str, data: dict | list) -> str:
+    return f"event: {event}\ndata: {json.dumps(data)}\n\n"
+
+
+def retrieve(db: Session, workspace_id: int, question: str, top_k: int = 5) -> list[dict]:
+    """
+    Return plain dicts: [{"document_id", "filename", "page", "text"}].
+    ADAPT to the search code in your app/ask.py.
+    """
+    from app.services.retrieval_service import embed_text, search_similar_chunks  # adapt names
+
+    vector = embed_text(question)
+    rows = search_similar_chunks(db, workspace_id, vector, limit=top_k)
+    return [
+        {
+            "document_id": r.document_id,
+            "filename": r.document.filename,
+            "page": r.page,
+            "text": r.text,
+        }
+        for r in rows
+    ]
+
+
+def build_messages(history: list[dict], chunks: list[dict], question: str) -> list[dict]:
+    context = "\n\n".join(
+        f"[{c['filename']}, page {c['page']}]\n{c['text']}" for c in chunks
+    )
+    messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+    messages += history
+    messages.append(
+        {"role": "user", "content": f"Context:\n{context}\n\nQuestion: {question}"}
+    )
+    return messages
+
+
+def stream_llm(messages: list[dict]) -> Iterator[str]:
+    stream = ollama.chat(model=settings.llm_model, messages=messages, stream=True)  # adapt setting name
+    for part in stream:
+        token = part["message"]["content"]
+        if token:
+            yield token
+
+
+def unique_sources(chunks: list[dict]) -> list[dict]:
+    seen, sources = set(), []
+    for c in chunks:
+        key = (c["document_id"], c["page"])
+        if key not in seen:
+            seen.add(key)
+            sources.append(
+                {"document_id": c["document_id"], "filename": c["filename"], "page": c["page"]}
+            )
+    return sources
+
+
+def _save_assistant_message(conversation_id: int, text: str, sources: list[dict] | None):
+    db = SessionLocal()
+    try:
+        conversation = db.get(Conversation, conversation_id)
+        if conversation is not None:
+            conv_svc.add_message(db, conversation, "assistant", text, sources)
+    finally:
+        db.close()
+
+
+def answer_events(
+    conversation_id: int, question: str, history: list[dict], chunks: list[dict]
+) -> Iterator[str]:
+    yield sse("meta", {"conversation_id": conversation_id})
+
+    parts: list[str] = []
+    sources: list[dict] | None = None
+    try:
+        if not chunks:
+            parts.append(NOT_FOUND_ANSWER)
+            yield sse("token", {"text": NOT_FOUND_ANSWER})
+            sources = []
+        else:
+            for token in stream_llm(build_messages(history, chunks, question)):
+                parts.append(token)
+                yield sse("token", {"text": token})
+            if "".join(parts).strip() == NOT_FOUND_ANSWER:
+                sources = []
+            else:
+                sources = unique_sources(chunks)
+        yield sse("sources", sources)
+        yield sse("done", {})
+    except Exception:
+        yield sse("error", {"detail": "Something went wrong while answering."})
+    finally:
+        text = "".join(parts).strip()
+        if text:
+            _save_assistant_message(conversation_id, text, sources)

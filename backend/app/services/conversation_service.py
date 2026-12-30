@@ -67,7 +67,6 @@ def add_message(
         sources=sources,
     )
     db.add(message)
-    conversation.updated_at = func.now()      # moves this chat to the top of the list
     db.commit()
     db.refresh(message)
     return message
