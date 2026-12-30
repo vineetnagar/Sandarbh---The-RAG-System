@@ -1,6 +1,6 @@
 from datetime import datetime, timedelta, timezone
 
-from fastapi import UploadFile
+from fastapi import UploadFile, HTTPException
 from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
@@ -52,6 +52,10 @@ def save_upload(db: Session, workspace_id: int, upload_file: UploadFile) -> Docu
         )
     except storage_service.FileTooLargeError:
         raise UploadError(413, f"File too large (max {settings.max_upload_mb} MB)")
+    except Exception:
+        raise UploadError(500, "Could not save the file")
+    except UploadError as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
     except OSError:
         raise UploadError(500, "Could not save the file")
 

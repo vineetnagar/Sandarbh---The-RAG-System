@@ -6,6 +6,7 @@ from app.core.database import get_db
 from app.models.document import DocumentStatus
 from app.schemas.workspace import Workspace_create, Workspace_response, Workspace_update
 from app.schemas.document import DocumentResponse, DocumentListResponse
+from app.services.queue_services import enqueue_ingestion    
 from app.services.document_service import (
     list_documents_service,
     delete_document,
@@ -52,16 +53,17 @@ def upload_document_route(
     try:
         document = save_upload(db, workspace.id, file)
     except UploadError as e:
-        raise HTTPException(status_code=e.status_code, detail=e.message)
+        raise HTTPException(status_code=400, detail=str(e))
+
+    db.commit()
+    db.refresh(document)
 
     try:
         enqueue_ingestion(document.id)
     except Exception:
-        set_status(db, document, DocumentStatus.FAILED, "Processing queue is unavailable")
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Processing queue is unavailable, please try again later",
-        )
+        set_status(db, document, DocumentStatus.FAILED, "Could not queue the document")
+        db.commit()
+        raise HTTPException(status_code=503, detail="Processing queue unavailable")
 
     return document
 
@@ -151,7 +153,6 @@ def check_owned(workspace=Depends(get_owned_workspace)):
 
 
 
-@router.get("/{workspace_id}/documents", response_model=list[DocumentResponse])
 
 
 

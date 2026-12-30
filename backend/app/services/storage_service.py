@@ -27,7 +27,7 @@ def resolve_path(relative_path: str) ->Path:
 
 
 def  save_stream(workspace_id: int, stream: BinaryIO, max_bytes: int) -> tuple[str, int]:
-    relative=f"{workspace_id} / {uuid.uuid4().hex}.pdf"
+    relative=f"{workspace_id}/{uuid.uuid4().hex}.pdf"
     full=resolve_path(relative)
     full.parent.mkdir(parents=True, exist_ok=True)
 

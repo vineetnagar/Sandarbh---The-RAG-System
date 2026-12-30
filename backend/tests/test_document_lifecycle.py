@@ -1,10 +1,8 @@
 import uuid
-
 import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import delete, func, select
-
 from app.core.database import SessionLocal
 from app.main import app
 from app.models.chunks import Chunk
@@ -69,7 +67,7 @@ def test_upload_ready_delete_cleanly(setup):
         files={"file": ("fifty.pdf", make_pdf(PAGES), "application/pdf")},
         headers=headers,
     )
-    assert r.status_code == 201
+    assert r.status_code == 201, r.text
     doc_id = r.json()["id"]
     assert r.json()["status"] == "queued"
     assert "file_path" not in r.json()
